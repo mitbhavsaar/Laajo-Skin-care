@@ -24,7 +24,8 @@ export default function TrackOrder() {
   const triggerSearch = async (id) => {
     const idToSearch = id.trim().toUpperCase();
     try {
-      const res = await axios.get(`http://localhost:5000/api/orders/${idToSearch}`);
+      const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      const res = await axios.get(`${apiBaseUrl}/api/orders/${idToSearch}`);
       setSearchedOrder(res.data);
     } catch (err) {
       setSearchedOrder(null);

@@ -307,7 +307,7 @@ Standard practices include:
 ];
 
 export const StoreProvider = ({ children }) => {
-  const API_URL = 'http://localhost:5000/api';
+  const API_URL = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : 'http://localhost:5000/api';
 
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -342,11 +342,12 @@ export const StoreProvider = ({ children }) => {
 
   // Resolve relative server paths to absolute backend URLs
   const resolveImageUrls = useCallback((productsList) => {
+    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
     return productsList.map(p => ({
       ...p,
       images: p.images ? p.images.map(img => {
         if (img && img.startsWith('/uploads/')) {
-          return `http://localhost:5000${img}`;
+          return `${baseUrl}${img}`;
         }
         return img;
       }) : []
