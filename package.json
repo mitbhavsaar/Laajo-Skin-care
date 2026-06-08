@@ -1,0 +1,10 @@
+{
+  "name": "laajo-skin-care-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "postinstall": "yarn --cwd laajo-care/server install",
+    "build": "yarn --cwd laajo-care/server install",
+    "start": "yarn --cwd laajo-care/server start"
+  }
+}
