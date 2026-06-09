@@ -12,19 +12,28 @@ const createDefaultAdmin = async () => {
     await mongoose.connect(MONGO_URI);
     console.log('Connecting to MongoDB...');
 
-    const adminExists = await Admin.findOne({ username: 'admin@laajo.com' });
+    // Delete old admin@laajo.com if exists to clean up
+    await Admin.deleteOne({ username: 'admin@laajo.com' });
+
+    const adminExists = await Admin.findOne({ username: 'admin' });
+    const hashedPassword = await bcrypt.hash('admin', 10);
+    
     if (adminExists) {
-      console.log('Admin user "admin@laajo.com" already exists in the database.');
+      adminExists.password = hashedPassword;
+      adminExists.phoneNumber = '9876543210';
+      await adminExists.save();
+      console.log('Admin user "admin" already exists. Password has been reset to "admin" and phone number to "9876543210".');
     } else {
-      const hashedPassword = await bcrypt.hash('admin123', 10);
       const newAdmin = new Admin({
-        username: 'admin@laajo.com',
-        password: hashedPassword
+        username: 'admin',
+        password: hashedPassword,
+        phoneNumber: '9876543210'
       });
       await newAdmin.save();
       console.log('Admin user created successfully!');
-      console.log('Username: admin@laajo.com');
-      console.log('Password: admin123');
+      console.log('Username: admin');
+      console.log('Password: admin');
+      console.log('Registered Phone: 9876543210');
     }
     mongoose.connection.close();
   } catch (error) {
