@@ -12,6 +12,7 @@ import productRoutes from './routes/products.js';
 import inquiryRoutes from './routes/inquiries.js';
 import orderRoutes from './routes/orders.js';
 import customerAuthRoutes from './routes/customerAuth.js';
+import { ensureDefaultAdmin } from './createAdmin.js';
 
 dotenv.config();
 
@@ -77,8 +78,9 @@ if (fs.existsSync(distPath)) {
 
 // Database Connection
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/laajo_care')
-  .then(() => {
+  .then(async () => {
     console.log('MongoDB database connected successfully.');
+    await ensureDefaultAdmin();
   })
   .catch(err => {
     console.error('Database connection failed: ', err.message);
