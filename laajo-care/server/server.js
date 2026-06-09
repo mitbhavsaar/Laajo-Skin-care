@@ -23,18 +23,22 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Middlewares
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin) return callback(null, true);
-    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
-      return callback(null, true);
-    }
-    if (process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL) {
-      return callback(null, true);
-    }
-    return callback(null, false);
-  },
-  credentials: true
+app.use(cors((req, callback) => {
+  let corsOptions;
+  const origin = req.header('Origin');
+  const host = req.header('Host');
+  
+  const isSameOrigin = origin && host && (origin.replace(/^https?:\/\//, '') === host);
+  const isLocalhost = origin && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  const isAllowedEnv = origin && process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL;
+  const isRender = origin && /\.onrender\.com$/.test(origin);
+
+  if (!origin || isSameOrigin || isLocalhost || isAllowedEnv || isRender) {
+    corsOptions = { origin: true, credentials: true };
+  } else {
+    corsOptions = { origin: false };
+  }
+  callback(null, corsOptions);
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -57,6 +61,19 @@ app.use('/api/customer', customerAuthRoutes);
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected' });
 });
+
+// Serve static frontend files in production
+const distPath = path.join(__dirname, '../dist');
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  // Fallback to index.html for SPA router
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path === '/health') {
+      return next();
+    }
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
 
 // Database Connection
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/laajo_care')

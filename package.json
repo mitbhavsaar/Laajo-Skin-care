@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "postinstall": "yarn --cwd laajo-care/server install",
-    "build": "yarn --cwd laajo-care/server install",
-    "start": "yarn --cwd laajo-care/server start"
+    "postinstall": "npm install --prefix laajo-care/server",
+    "build": "npm install --prefix laajo-care && npm run build --prefix laajo-care && npm install --prefix laajo-care/server",
+    "start": "npm run start --prefix laajo-care/server"
   }
 }
