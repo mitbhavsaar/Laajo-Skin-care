@@ -20,7 +20,9 @@ export default function AdminLogin() {
   const [newPassword, setNewPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+  const apiBaseUrl = import.meta.env.VITE_API_URL 
+    ? import.meta.env.VITE_API_URL 
+    : (import.meta.env.MODE === 'production' ? '' : 'http://localhost:5000');
 
   const handleLogin = async (e) => {
     e.preventDefault();
