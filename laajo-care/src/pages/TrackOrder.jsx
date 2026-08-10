@@ -21,13 +21,12 @@ export default function TrackOrder() {
     }
   }, [searchParams]);
 
+  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
+
   const triggerSearch = async (id) => {
     const idToSearch = id.trim().toUpperCase();
     try {
-      const apiBaseUrl = import.meta.env.VITE_API_URL 
-        ? import.meta.env.VITE_API_URL 
-        : (import.meta.env.MODE === 'production' ? '' : 'http://localhost:5000');
-      const res = await axios.get(`${apiBaseUrl}/api/orders/${idToSearch}`);
+      const res = await axios.get(`${BACKEND_URL}/api/orders/${idToSearch}`);
       setSearchedOrder(res.data);
     } catch (err) {
       setSearchedOrder(null);

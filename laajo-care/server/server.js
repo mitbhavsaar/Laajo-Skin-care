@@ -12,7 +12,6 @@ import productRoutes from './routes/products.js';
 import inquiryRoutes from './routes/inquiries.js';
 import orderRoutes from './routes/orders.js';
 import customerAuthRoutes from './routes/customerAuth.js';
-import { ensureDefaultAdmin } from './createAdmin.js';
 
 dotenv.config();
 
@@ -24,22 +23,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Middlewares
-app.use(cors((req, callback) => {
-  let corsOptions;
-  const origin = req.header('Origin');
-  const host = req.header('Host');
-  
-  const isSameOrigin = origin && host && (origin.replace(/^https?:\/\//, '') === host);
-  const isLocalhost = origin && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-  const isAllowedEnv = origin && process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL;
-  const isRender = origin && /\.onrender\.com$/.test(origin);
-
-  if (!origin || isSameOrigin || isLocalhost || isAllowedEnv || isRender) {
-    corsOptions = { origin: true, credentials: true };
-  } else {
-    corsOptions = { origin: false };
-  }
-  callback(null, corsOptions);
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  credentials: true
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -63,29 +55,29 @@ app.get('/health', (req, res) => {
   res.json({ status: 'OK', database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected' });
 });
 
-// Serve static frontend files in production
-const distPath = path.join(__dirname, '../dist');
-if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
-  // Fallback to index.html for SPA router
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path === '/health') {
-      return next();
-    }
-    res.sendFile(path.join(distPath, 'index.html'));
-  });
-}
-
 // Database Connection
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/laajo_care')
-  .then(async () => {
+  .then(() => {
     console.log('MongoDB database connected successfully.');
-    await ensureDefaultAdmin();
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+
+      // Self-ping to keep Render service awake on Free Tier
+      const selfUrl = process.env.RENDER_EXTERNAL_URL;
+      if (selfUrl) {
+        const INTERVAL = 14 * 60 * 1000; // 14 minutes
+        setInterval(() => {
+          fetch(`${selfUrl}/health`)
+            .then((res) => {
+              console.log(`[Self-Ping] Keep-alive ping sent successfully. Status: ${res.status}`);
+            })
+            .catch((err) => {
+              console.error(`[Self-Ping] Keep-alive ping failed:`, err.message);
+            });
+        }, INTERVAL);
+      }
+    });
   })
   .catch(err => {
     console.error('Database connection failed: ', err.message);
   });
-
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
